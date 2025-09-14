@@ -1,0 +1,61 @@
+import yfinance as yf 
+import pandas as pd 
+ 
+def fetch_fundamentals(ticker): 
+    stock = yf.Ticker(ticker) 
+    info = stock.info 
+    fundamentals = { 
+        'ticker': ticker, 
+        'pe_ratio': info.get('trailingPE'), 
+        'pb_ratio': info.get('priceToBook'), 
+        'roe': info.get('returnOnEquity'), 
+        'debt_to_equity': info.get('debtToEquity'), 
+        'current_ratio': info.get('currentRatio'), 
+        'market_cap': info.get('marketCap'), 
+        'dividend_yield': info.get('dividendYield'), 
+        'beta': info.get('beta'), 
+        'price': info.get('currentPrice') 
+    } 
+    return pd.DataFrame([fundamentals]) 
+  
+import pandas as pd 
+from sklearn.preprocessing import StandardScaler 
+def clean_data(df): 
+df = df.dropna() 
+df = df[df['pe_ratio'] > 0] 
+return df 
+def scale_features(df, feature_cols): 
+scaler = StandardScaler() 
+df_scaled = scaler.fit_transform(df[feature_cols]) 
+return df_scaled, scaler 
+from sklearn.ensemble import RandomForestClassifier 
+from sklearn.model_selection import train_test_split 
+def train_model(X, y): 
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42) 
+model = RandomForestClassifier(n_estimators=100, random_state=42) 
+model.fit(X_train, y_train) 
+return model, X_test, y_test 
+from sklearn.metrics import accuracy_score, classification_report 
+def evaluate_model(model, X_test, y_test): 
+predictions = model.predict(X_test) 
+print("Accuracy:", accuracy_score(y_test, predictions)) 
+print("Report:\n", classification_report(y_test, predictions)) 
+from data_collection import fetch_fundamentals 
+from preprocessing import clean_data, scale_features 
+from model_training import train_model 
+from evaluation import evaluate_model 
+import pandas as pd 
+# Example tickers 
+tickers = ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA'] 
+data = pd.concat([fetch_fundamentals(t) for t in tickers], ignore_index=True) 
+# Labeling: simplistic binary classification (e.g., price > median) 
+data['label'] = (data['price'] > data['price'].median()).astype(int) 
+# Preprocessing 
+data = clean_data(data) 
+features = ['pe_ratio', 'pb_ratio', 'roe', 'debt_to_equity', 'current_ratio', 'market_cap', 
+'dividend_yield', 'beta'] 
+X_scaled, scaler = scale_features(data, features) 
+y = data['label'] 
+# Model training and evaluation 
+model, X_test, y_test = train_model(X_scaled, y) 
+evaluate_model(model, X_test, y_test) 
